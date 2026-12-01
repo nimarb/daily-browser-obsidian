@@ -86,14 +86,17 @@ jobs:
           digest-mismatch: error
       - name: Verify the approved source and manifest
         id: source
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          for file in manifest.json styles.css; do
-            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" | cmp - "assets/$file"
-          done
+          git init --bare --quiet --object-format=sha256 "$RUNNER_TEMP/source.git"
+          git --git-dir="$RUNNER_TEMP/source.git" fetch --quiet --no-tags --depth=1 \
+            "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
+          test "$(git --git-dir="$RUNNER_TEMP/source.git" rev-parse FETCH_HEAD)" = "$GITHUB_SHA" || {
+            echo 'main has changed. Start a new release for the current commit.' >&2
+            exit 1
+          }
+          git --git-dir="$RUNNER_TEMP/source.git" show "${GITHUB_SHA}:manifest.json" | cmp - assets/manifest.json
           version=$(jq -er '.version | select(test("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))' assets/manifest.json)
+          git --git-dir="$RUNNER_TEMP/source.git" show "${GITHUB_SHA}:styles.css" | cmp - assets/styles.css
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Attest the approved release files
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -112,14 +115,19 @@ jobs:
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
               --source-digest "$GITHUB_SHA" --source-ref refs/heads/main
           done
-      - name: Tag the verified commit
+      - name: Create the protected version tag
         env:
-          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG_KEY: ${{ secrets.RELEASE_TAG_KEY }}
           VERSION: ${{ steps.source.outputs.version }}
         run: |
-          if ! gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$VERSION" -f sha="$GITHUB_SHA"; then
-            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" --jq .object.sha)" = "$GITHUB_SHA"
-          fi
+          umask 077
+          key_dir=$(mktemp -d)
+          trap 'rm -rf "$key_dir"' EXIT
+          printf '%s\n' "$RELEASE_TAG_KEY" > "$key_dir/key"
+          unset RELEASE_TAG_KEY
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$key_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$key_dir/known_hosts -i $key_dir/key"
+          git --git-dir="$RUNNER_TEMP/source.git" push "git@github.com:$GITHUB_REPOSITORY.git" "$GITHUB_SHA:refs/tags/$VERSION"
       - name: Publish the verified files
         env:
           GH_TOKEN: ${{ github.token }}
