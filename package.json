@@ -1,12 +1,13 @@
 {
   "name": "daily-browser",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "packageManager": "bun@1.4.5",
   "scripts": {
     "build": "bun run typecheck && bun build src/main.ts --target=browser --format=cjs --external=obsidian --outfile=main.js",
     "typecheck": "bun check && bun check -p tests",
-    "test": "bun test"
+    "test": "bun test",
+    "create-release": "bun scripts/create-release.ts"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
