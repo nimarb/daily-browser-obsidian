@@ -1,7 +1,7 @@
 {
   "id": "daily-browser",
   "name": "Daily Browser",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.15.0",
   "description": "Daily notes in a slick strip, easily jump to weekly notes.",
   "author": "nimar",
