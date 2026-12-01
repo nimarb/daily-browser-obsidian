@@ -28,6 +28,9 @@ test("weekly paths use the ISO week-year, accept nested folders and reject unsaf
     "/pages/x.md",
     "notes/{unknown}.md",
     ".obsidian/x.md",
+    "pages/a\u0000b.md",
+    "pages/a\u001fb.md",
+    "pages/a\u007fb.md",
     "pages/file.js",
     "https://example.test/x.md",
   ])
