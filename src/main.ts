@@ -8,6 +8,7 @@ import {
   TFile,
   TFolder,
   Vault,
+  View,
   type SettingDefinition,
   type WorkspaceLeaf,
   type TAbstractFile,
@@ -428,7 +429,7 @@ export default class DailyBrowser extends Plugin {
       const config = dailyLocation(this.app);
       return (
         this.alive &&
-        this.app.workspace.activeLeaf === leaf &&
+        this.app.workspace.getActiveViewOfType(View) === view &&
         view.containerEl.isConnected &&
         leaf.view === view &&
         (!(view instanceof MarkdownView) || view.file === source) &&

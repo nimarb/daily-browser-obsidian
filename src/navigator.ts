@@ -27,9 +27,11 @@ export class Navigator {
     private view: MarkdownView,
     private actions: StripActions,
   ) {
-    this.el = view.contentEl.ownerDocument.createElement("nav");
-    this.el.className = "daily-browser";
-    this.el.setAttribute("aria-label", "Daily note navigation");
+    const fragment = view.contentEl.ownerDocument.createDocumentFragment();
+    this.el = fragment.createEl("nav", {
+      cls: "daily-browser",
+      attr: { "aria-label": "Daily note navigation" },
+    });
     this.el.contentEditable = "false";
     this.el.onkeydown = (event) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
@@ -144,7 +146,7 @@ export class Navigator {
       },
     });
     setIcon(hide, "eye-off");
-    hide.onclick = this.actions.hide;
+    hide.onclick = () => this.actions.hide();
     const label = "CW " + state.day.isoWeek();
     if (state.weeklyFile) {
       const path = state.weeklyFile;

@@ -9,6 +9,10 @@ export type JournalLocation = { folder: string; format: string };
 export const defaultWeeklyPattern = "pages/{weekYear}-cw{week}.md";
 
 export function safeNotePath(path: string): boolean {
+  for (let i = 0; i < path.length; i++) {
+    const code = path.charCodeAt(i);
+    if (code < 32 || code === 127) return false;
+  }
   return (
     path.endsWith(".md") &&
     path
@@ -18,7 +22,7 @@ export function safeNotePath(path: string): boolean {
           part.length > 0 &&
           part.trim() === part &&
           !part.startsWith(".") &&
-          !/[\\:*?"<>|\u0000-\u001f\u007f]/u.test(part),
+          !/[\\:*?"<>|]/u.test(part),
       )
   );
 }
