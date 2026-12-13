@@ -27,8 +27,7 @@ export class Navigator {
     private view: MarkdownView,
     private actions: StripActions,
   ) {
-    const fragment = view.contentEl.ownerDocument.createDocumentFragment();
-    this.el = fragment.createEl("nav", {
+    this.el = createEl("nav", {
       cls: "daily-browser",
       attr: { "aria-label": "Daily note navigation" },
     });
